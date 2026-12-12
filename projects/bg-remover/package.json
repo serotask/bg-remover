@@ -1,0 +1,21 @@
+{
+  "name": "@serotask/ngx-bg-remover",
+  "version": "0.1.0",
+  "description": "AI background remover that runs 100% in the browser, for Angular, React, Next.js and plain JS. Headless engine: no server, no API key, you build the UI. Full editor: serotask.com/image/photo-editor",
+  "keywords": ["angular", "ngx", "react", "nextjs", "background-remover", "remove-background", "bg-remover", "u2net", "onnx", "wasm", "image-processing", "serotask"],
+  "license": "MIT",
+  "homepage": "https://github.com/serotask/bg-remover#readme",
+  "repository": { "type": "git", "url": "git+https://github.com/serotask/bg-remover.git", "directory": "projects/bg-remover" },
+  "bugs": { "url": "https://github.com/serotask/bg-remover/issues" },
+  "sideEffects": false,
+  "bin": { "serotask-bg-remover": "./bin/cli.mjs" },
+  "peerDependencies": {
+    "@angular/core": ">=19.0.0",
+    "react": ">=17.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@angular/core": { "optional": true },
+    "react": { "optional": true }
+  },
+  "publishConfig": { "access": "public" }
+}

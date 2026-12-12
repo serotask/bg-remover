@@ -1,0 +1,6 @@
+node_modules
+dist
+out-tsc
+.angular
+projects/demo/public/serotask
+tests/out-*.png

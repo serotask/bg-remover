@@ -1,0 +1,42 @@
+{
+  "name": "serotask-bg-remover-workspace",
+  "version": "0.0.0",
+  "private": true,
+  "scripts": {
+    "ng": "ng",
+    "assets": "node projects/bg-remover/bin/cli.mjs copy-assets projects/demo/public/serotask",
+    "start": "npm run assets && ng serve demo",
+    "build:lib": "ng build bg-remover && node scripts/postbuild.mjs",
+    "watch:lib": "ng build bg-remover --watch --configuration development",
+    "build:demo": "npm run assets && ng build demo",
+    "build:pages": "node scripts/build-pages.mjs",
+    "pack:lib": "npm run build:lib && cd dist/bg-remover && npm pack",
+    "publish:lib": "npm run build:lib && cd dist/bg-remover && npm publish --access public",
+    "test": "npm run build:lib && npx tsx tests/verify.mts"
+  },
+  "dependencies": {
+    "@angular/common": "^22.3.0",
+    "@angular/compiler": "^22.3.0",
+    "@angular/core": "^22.3.0",
+    "@angular/platform-browser": "^22.3.0",
+    "rxjs": "~7.8.0",
+    "tslib": "^2.3.0",
+    "zone.js": "~0.16.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^22.3.0",
+    "@angular/cli": "^22.3.0",
+    "@angular/compiler-cli": "^22.3.0",
+    "@napi-rs/canvas": "^0.1.80",
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "ng-packagr": "^22.3.0",
+    "onnxruntime-node": "1.17.3",
+    "onnxruntime-web": "1.17.3",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "~6.0.0"
+  }
+}

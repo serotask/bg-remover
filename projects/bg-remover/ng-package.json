@@ -1,0 +1,12 @@
+{
+  "$schema": "../../node_modules/ng-packagr/ng-package.schema.json",
+  "dest": "../../dist/bg-remover",
+  "lib": { "entryFile": "src/public-api.ts" },
+  "allowedNonPeerDependencies": [],
+  "assets": [
+    { "input": "models", "glob": "**/*", "output": "models" },
+    { "input": "bin", "glob": "**/*", "output": "bin" },
+    "logo.png",
+    "THIRD_PARTY_NOTICES.md"
+  ]
+}
