@@ -35,7 +35,7 @@ const kb = (n: number): string => (n / 1024).toFixed(0) + ' KB';
   <div class="grid">
     <section class="card">
       <h2>Product upload form (your UI)</h2>
-      <input type="file" accept="image/*" [disabled]="!ready()" (change)="onDbFile($event)">
+      <div class="row"><input type="file" accept="image/*" [disabled]="!ready()" (change)="onDbFile($event)"><button [disabled]="!ready()" (click)="useSample()">Use sample image</button></div>
       @if (original()) {
         <div class="pair"><img [src]="original()" alt="Original"><img [src]="cleaned()" alt="Cleaned"></div>
       }
@@ -70,6 +70,7 @@ async onSubmit(file: File) {{ '{' }}
         (pointerdown)="down($event)" (pointermove)="move($event)" (pointerup)="drag = null"></canvas>
       <div class="row">
         <input type="file" accept="image/*" [disabled]="!ready()" (change)="onEdFile($event)">
+        <button [disabled]="!ready()" (click)="useSample()">Use sample image</button>
         <span class="note">Background:</span>
         @for (c of colors; track c) { <button class="sw" [style.background]="c" (click)="setBg(c)" [attr.aria-label]="c"></button> }
         <button class="sw" style="background:linear-gradient(#a1c4fd,#c2e9fb)" (click)="setBg('grad')" aria-label="gradient"></button>
@@ -134,14 +135,21 @@ export class DemoComponent implements OnInit {
   }
 
   // ---------- 1. remove before saving ----------
-  async onDbFile(e: Event): Promise<void> {
-    const file = (e.target as HTMLInputElement).files?.[0]; if (!file) return;
+  onDbFile(e: Event): Promise<void> { const f = (e.target as HTMLInputElement).files?.[0]; return f ? this.runDb(f) : Promise.resolve(); }
+  async useSample(): Promise<void> {
+    const blob = await (await fetch('sample.jpg')).blob();
+    const file = new File([blob], 'sample.jpg', { type: 'image/jpeg' });
+    return this.tab() === 'db' ? this.runDb(file) : this.runEd(file);
+  }
+  async runDb(file: File): Promise<void> {
+    try {
     this.status.set('Removing background…'); this.cutout.set(null);
     const t0 = performance.now();
     const blob = await this.remover.remove(file);
     this.original.set(URL.createObjectURL(file)); this.cleaned.set(URL.createObjectURL(blob));
     this.cutout.set(blob); this.info.set(`original ${kb(file.size)} → cleaned ${kb(blob.size)}`);
     this.status.set(`Done in ${Math.round(performance.now() - t0)} ms`);
+    } catch (e) { this.cutout.set(null); this.info.set(''); this.status.set('Error: ' + (e as Error).message); }
   }
   private db(): Promise<IDBDatabase> {
     return new Promise((res, rej) => {
@@ -165,12 +173,14 @@ export class DemoComponent implements OnInit {
   }
 
   // ---------- 2. inside an editor ----------
-  async onEdFile(e: Event): Promise<void> {
-    const file = (e.target as HTMLInputElement).files?.[0]; if (!file) return;
-    this.status.set('Removing background…');
-    const session = await this.remover.process(file);
-    this.layer = session.toCanvas();                 // transparent cutout = a normal canvas layer
-    this.pos = { x: 400, y: 260 }; this.status.set('Cutout added as a layer. Drag it.'); this.draw();
+  onEdFile(e: Event): Promise<void> { const f = (e.target as HTMLInputElement).files?.[0]; return f ? this.runEd(f) : Promise.resolve(); }
+  async runEd(file: File): Promise<void> {
+    try {
+      this.status.set('Removing background…');
+      const session = await this.remover.process(file);
+      this.layer = session.toCanvas();                 // transparent cutout = a normal canvas layer
+      this.pos = { x: 400, y: 260 }; this.status.set('Cutout added as a layer. Drag it.'); this.draw();
+    } catch (e) { this.status.set('Error: ' + (e as Error).message); }
   }
   setBg(c: string): void { this.bg = c; this.draw(); }
   setScale(e: Event): void { this.scale.set(+(e.target as HTMLInputElement).value / 100); this.draw(); }
