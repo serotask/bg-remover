@@ -194,6 +194,12 @@ npm run publish:lib  # build + npm publish (public)
 npm run build:pages  # production demo build for GitHub Pages
 ```
 
+## Author
+
+Built by [Satendra Rajput](https://satendra2rajput.com) · [serotask.com](https://serotask.com)
+
+Found a bug or want a feature? [Open an issue](https://github.com/serotask/qr-code-generator/issues).
+
 ## License
 
-[MIT](./LICENSE)
+MIT © Satendra Rajput

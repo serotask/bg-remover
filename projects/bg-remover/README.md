@@ -34,45 +34,46 @@ npm install @serotask/ngx-bg-remover
 
 Zero config: the AI model (4.4 MB) and onnxruntime-web are fetched from jsDelivr on first use and cached by the browser. To self-host them instead, see [Self-hosting](#self-hosting-offline-no-cdn).
 
-| Import | Use for |
-| --- | --- |
-| `@serotask/ngx-bg-remover` | Angular (`BG_REMOVER`, `provideBgRemover`) plus everything from `/core` |
-| `@serotask/ngx-bg-remover/react` | React and Next.js (`useBackgroundRemover`) |
-| `@serotask/ngx-bg-remover/core` | Framework-free engine (Vue, Svelte, plain JS) |
+| Import                           | Use for                                                                 |
+| -------------------------------- | ----------------------------------------------------------------------- |
+| `@serotask/ngx-bg-remover`       | Angular (`BG_REMOVER`, `provideBgRemover`) plus everything from `/core` |
+| `@serotask/ngx-bg-remover/react` | React and Next.js (`useBackgroundRemover`)                              |
+| `@serotask/ngx-bg-remover/core`  | Framework-free engine (Vue, Svelte, plain JS)                           |
 
 ## One-liner (any framework)
 
 ```ts
-import { removeBackground } from '@serotask/ngx-bg-remover/core';
+import { removeBackground } from "@serotask/ngx-bg-remover/core";
 
-const blob = await removeBackground(file);                          // transparent PNG
-const onBlue = await removeBackground(file, { background: '#2563eb' });
+const blob = await removeBackground(file); // transparent PNG
+const onBlue = await removeBackground(file, { background: "#2563eb" });
 img.src = URL.createObjectURL(blob);
 ```
 
 ## Before saving to a database
 
 ```ts
-const cutout = await removeBackground(file);            // Blob, transparent PNG
+const cutout = await removeBackground(file); // Blob, transparent PNG
 const body = new FormData();
-body.append('image', cutout, 'product.png');
-await fetch('/api/products', { method: 'POST', body });  // only the clean image is stored
+body.append("image", cutout, "product.png");
+await fetch("/api/products", { method: "POST", body }); // only the clean image is stored
 ```
 
 ## Angular
 
 ```ts
-import { Component, inject } from '@angular/core';
-import { BG_REMOVER } from '@serotask/ngx-bg-remover';
+import { Component, inject } from "@angular/core";
+import { BG_REMOVER } from "@serotask/ngx-bg-remover";
 
 @Component({
-  selector: 'app-root',
+  selector: "app-root",
   standalone: true,
-  template: `<input type="file" accept="image/*" (change)="onFile($event)"> <img [src]="url">`,
+  template: `<input type="file" accept="image/*" (change)="onFile($event)" />
+    <img [src]="url" />`,
 })
 export class AppComponent {
   private readonly remover = inject(BG_REMOVER);
-  url = '';
+  url = "";
 
   async onFile(e: Event) {
     const file = (e.target as HTMLInputElement).files![0];
@@ -87,14 +88,20 @@ Optional configuration: `provideBgRemover({ modelUrl, ortUrl })` in `Application
 ## React
 
 ```tsx
-import { useBackgroundRemover } from '@serotask/ngx-bg-remover/react';
+import { useBackgroundRemover } from "@serotask/ngx-bg-remover/react";
 
 export default function Uploader() {
   const { status, progress, resultUrl, error, remove } = useBackgroundRemover();
   return (
     <>
-      <input type="file" accept="image/*" onChange={e => e.target.files?.[0] && remove(e.target.files[0])} />
-      <p>{status} {status === 'loading' && Math.round(progress * 100) + '%'}</p>
+      <input
+        type="file"
+        accept="image/*"
+        onChange={(e) => e.target.files?.[0] && remove(e.target.files[0])}
+      />
+      <p>
+        {status} {status === "loading" && Math.round(progress * 100) + "%"}
+      </p>
       {resultUrl && <img src={resultUrl} alt="Result" />}
     </>
   );
@@ -109,35 +116,41 @@ The `react` entry ships with `"use client"` and nothing touches `window` at impo
 
 ```ts
 const session = await remover.process(file);
-const layer = session.toCanvas();                       // transparent canvas
+const layer = session.toCanvas(); // transparent canvas
 
-canvas.add(new fabric.Image(layer));                    // Fabric.js
-new Konva.Image({ image: layer });                      // Konva
-ctx.drawImage(layer, x, y, w, h);                       // plain canvas
+canvas.add(new fabric.Image(layer)); // Fabric.js
+new Konva.Image({ image: layer }); // Konva
+ctx.drawImage(layer, x, y, w, h); // plain canvas
 ```
 
 ## Advanced: sessions (retouch, object picking, tuning)
 
 ```ts
-import { createBgRemover } from '@serotask/ngx-bg-remover/core';
+import { createBgRemover } from "@serotask/ngx-bg-remover/core";
 
-const remover = createBgRemover({ onProgress: p => console.log(p.stage, p.loaded / p.total) });
-const session = await remover.process(file, { preset: 'photo' });   // or 'poster' for flat graphics
+const remover = createBgRemover({
+  onProgress: (p) => console.log(p.stage, p.loaded / p.total),
+});
+const session = await remover.process(file, { preset: "photo" }); // or 'poster' for flat graphics
 
-session.objects;                              // objects found, each can be switched on/off
+session.objects; // objects found, each can be switched on/off
 session.setObjectEnabled(1, false);
-session.brush(120, 80, 18, 'erase');          // hand retouch, source pixel coordinates
+session.brush(120, 80, 18, "erase"); // hand retouch, source pixel coordinates
 const canvas = session.toCanvas({ sharp: 14 });
-const jpg = await session.export({ background: { blur: true }, type: 'image/jpeg', quality: 0.92 });
+const jpg = await session.export({
+  background: { blur: true },
+  type: "image/jpeg",
+  quality: 0.92,
+});
 ```
 
-| Option | Meaning |
-| --- | --- |
-| `preset` | `'photo'` (default, subject cutout) or `'poster'` (keep all content on flat graphics) |
-| `maxSize` | Longest side in px, bigger images are downscaled. Default `1600` |
-| `sharp`, `clean`, `trim`, `tol`, `split`, `sensitivity` | Fine tuning |
-| `background` | `'transparent'` (default), any CSS colour, `{ gradient: [a, b] }`, `{ image: url \| element }`, `{ blur: true }` |
-| `type`, `quality` | Output: `image/png` (default), `image/jpeg`, `image/webp` |
+| Option                                                  | Meaning                                                                                                          |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `preset`                                                | `'photo'` (default, subject cutout) or `'poster'` (keep all content on flat graphics)                            |
+| `maxSize`                                               | Longest side in px, bigger images are downscaled. Default `1600`                                                 |
+| `sharp`, `clean`, `trim`, `tol`, `split`, `sensitivity` | Fine tuning                                                                                                      |
+| `background`                                            | `'transparent'` (default), any CSS colour, `{ gradient: [a, b] }`, `{ image: url \| element }`, `{ blur: true }` |
+| `type`, `quality`                                       | Output: `image/png` (default), `image/jpeg`, `image/webp`                                                        |
 
 Runtime options (`createBgRemover` / `provideBgRemover` / `useBackgroundRemover`): `modelUrl`, `ortUrl`, `wasmPaths`, `ort` (bring your own onnxruntime), `model` (bytes), `onProgress`.
 
@@ -149,7 +162,10 @@ npx serotask-bg-remover copy-assets public/serotask
 ```
 
 ```ts
-createBgRemover({ modelUrl: '/serotask/u2netp.onnx', ortUrl: '/serotask/ort/ort.min.js' });
+createBgRemover({
+  modelUrl: "/serotask/u2netp.onnx",
+  ortUrl: "/serotask/ort/ort.min.js",
+});
 ```
 
 Serve `.wasm` files as `application/wasm` (all modern hosts do).
@@ -173,3 +189,13 @@ If a self-hosted file is missing, the package now falls back to the CDN automati
 - About 1 to 3 seconds for a 1600 px image on a laptop.
 - Model: U2-Net (small). Great for people, products and animals; very busy scenes may need the retouch tools.
 - Licences: MIT code, U2-Net is Apache-2.0, see `THIRD_PARTY_NOTICES.md`.
+
+## Author
+
+Built by [Satendra Rajput](https://satendra2rajput.com) · [serotask.com](https://serotask.com)
+
+Found a bug or want a feature? [Open an issue](https://github.com/serotask/qr-code-generator/issues).
+
+## License
+
+MIT © Satendra Rajput
