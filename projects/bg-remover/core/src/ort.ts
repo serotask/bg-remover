@@ -16,6 +16,10 @@ export interface AssetUrls { modelUrl: string; ortUrl: string; wasmPaths: string
 
 const CDN = 'https://cdn.jsdelivr.net/npm';
 
+export const SELF_HOST_HINT =
+  'Self-hosting? Run `npx serotask-bg-remover copy-assets public/serotask` (use your static folder) and make sure that folder is served, ' +
+  'or remove the `modelUrl` / `ortUrl` options to use the CDN defaults.';
+
 /** Zero-config defaults: model from this package on jsDelivr, runtime from onnxruntime-web on jsDelivr. */
 export function defaultAssets(): AssetUrls {
   return {
@@ -55,8 +59,8 @@ export function loadOrtScript(url: string): Promise<OrtLike> {
     p = new Promise<OrtLike>((resolve, reject) => {
       const s = document.createElement('script');
       s.src = url; s.async = true;
-      s.onload = () => (g.ort ? resolve(g.ort) : reject(new Error('Loaded ' + url + ' but global `ort` is missing')));
-      s.onerror = () => { scriptCache.delete(url); reject(new Error('Could not load onnxruntime-web from ' + url)); };
+      s.onload = () => (g.ort ? resolve(g.ort) : reject(new Error('Loaded ' + url + ' but it is not onnxruntime-web (the server probably returned an HTML page). ' + SELF_HOST_HINT)));
+      s.onerror = () => { scriptCache.delete(url); reject(new Error('Could not load onnxruntime-web from ' + url + '. ' + SELF_HOST_HINT)); };
       document.head.appendChild(s);
     });
     scriptCache.set(url, p);
@@ -68,7 +72,8 @@ export interface LoadProgress { stage: 'runtime' | 'model'; loaded: number; tota
 
 export async function fetchBytes(url: string, onProgress?: (p: LoadProgress) => void): Promise<Uint8Array> {
   const res = await fetch(url);
-  if (!res.ok) throw new Error(`Could not load model (${res.status}) from ${url}`);
+  if (!res.ok) throw new Error(`Could not load the AI model (HTTP ${res.status}) from ${url}. ${SELF_HOST_HINT}`);
+  if ((res.headers.get('content-type') || '').includes('text/html')) throw new Error(`Expected the AI model at ${url} but the server returned an HTML page. ${SELF_HOST_HINT}`);
   const total = Number(res.headers.get('content-length')) || 0;
   if (!res.body || !onProgress) {
     const b = new Uint8Array(await res.arrayBuffer());

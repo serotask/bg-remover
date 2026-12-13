@@ -154,6 +154,18 @@ createBgRemover({ modelUrl: '/serotask/u2netp.onnx', ortUrl: '/serotask/ort/ort.
 
 Serve `.wasm` files as `application/wasm` (all modern hosts do).
 
+## Troubleshooting
+
+**`Could not load onnxruntime-web from http://localhost:.../serotask/ort/ort.min.js`**
+The self-hosted files are missing, so the URL returns 404. Fix, in this order:
+
+1. Copy the files into the folder your dev server serves (`public/` for Vite, Next.js and Angular):
+   `npx serotask-bg-remover copy-assets public/serotask`
+2. Check that `public/serotask/ort/ort.min.js` and `public/serotask/u2netp.onnx` exist, then restart the dev server.
+3. Or skip self-hosting: remove `modelUrl` / `ortUrl` and the CDN defaults are used.
+
+If a self-hosted file is missing, the package now falls back to the CDN automatically and prints a console warning that tells you what to copy.
+
 ## Good to know
 
 - Browser only. Call it from event handlers / `useEffect`, not during server rendering.

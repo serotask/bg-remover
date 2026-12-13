@@ -3,7 +3,7 @@ import { NONE, paintBackground } from './backgrounds';
 import { createCanvas, ctx2d } from './env';
 import { type ImageInput, loadImage, toSourceCanvas } from './input';
 export type { ImageInput };
-import { LoadProgress, OrtLike, absoluteUrl, defaultAssets, dirOf, fetchBytes, loadOrtScript } from './ort';
+import { LoadProgress, OrtLike, SELF_HOST_HINT, absoluteUrl, defaultAssets, dirOf, fetchBytes, loadOrtScript } from './ort';
 import { Segmenter } from './segmentation';
 import type { Background, PresetName, Rect, RenderParams } from './types';
 
@@ -205,17 +205,41 @@ export class BgRemover {
 
   private async load(): Promise<void> {
     const o = this.options, d = defaultAssets();
-    const ort = o.ort ?? await loadOrtScript(absoluteUrl(o.ortUrl ?? d.ortUrl));
+    let ortUrl = absoluteUrl(o.ortUrl ?? d.ortUrl);
+    let ort = o.ort;
+    let selfHosted = !!o.ortUrl;
+    if (!ort) {
+      try { ort = await loadOrtScript(ortUrl); }
+      catch (e) {
+        if (!o.ortUrl) throw e;
+        // Your self-hosted copy is missing: fall back to the CDN so the app still works.
+        console.warn('[serotask-bg-remover] ' + (e as Error).message + ' Falling back to the CDN.');
+        ortUrl = d.ortUrl; selfHosted = false;
+        ort = await loadOrtScript(ortUrl);
+      }
+    }
     const wasm = ort.env?.wasm;
     if (wasm) {
       wasm.numThreads = 1;   // single thread: no SharedArrayBuffer / COOP+COEP headers needed
       wasm.proxy = false;
-      if (!o.ort) wasm.wasmPaths = o.wasmPaths ? absoluteUrl(o.wasmPaths) : o.ortUrl ? dirOf(absoluteUrl(o.ortUrl)) : d.wasmPaths;
+      if (!o.ort) wasm.wasmPaths = selfHosted && o.wasmPaths ? absoluteUrl(o.wasmPaths) : selfHosted ? dirOf(ortUrl) : d.wasmPaths;
     }
-    const bytes = o.model ?? await fetchBytes(absoluteUrl(o.modelUrl ?? d.modelUrl), o.onProgress);
+    let bytes = o.model;
+    if (!bytes) {
+      try { bytes = await fetchBytes(absoluteUrl(o.modelUrl ?? d.modelUrl), o.onProgress); }
+      catch (e) {
+        if (!o.modelUrl) throw e;
+        console.warn('[serotask-bg-remover] ' + (e as Error).message + ' Falling back to the CDN.');
+        bytes = await fetchBytes(d.modelUrl, o.onProgress);
+      }
+    }
     const eps = o.executionProviders ?? (o.ort ? undefined : ['wasm']);
-    const session = await ort.InferenceSession.create(bytes, eps ? { executionProviders: eps } : undefined);
-    this.seg = new Segmenter(ort, session);
+    try {
+      const session = await ort.InferenceSession.create(bytes, eps ? { executionProviders: eps } : undefined);
+      this.seg = new Segmenter(ort, session);
+    } catch (e) {
+      throw new Error('Could not start onnxruntime (' + (e as Error).message + '). If this mentions a .wasm file, the runtime folder is missing or served with the wrong type. ' + SELF_HOST_HINT);
+    }
   }
 
   /** Decode an image and prepare a session. Does not run the model yet: call `session.segment()`. */
