@@ -166,7 +166,7 @@ Serve `.wasm` files as `application/wasm` (all modern hosts do).
 
 ```
 .github/workflows/   deploy-demo.yml: tests + builds the demo, publishes it to GitHub Pages
-examples/            react-vite and nextjs: minimal apps using the package
+examples/            angular, react-vite, nextjs, vanilla-js: one minimal app per framework
 projects/bg-remover  the library (Angular entry, /react, /core, CLI, model)
 projects/demo        developer demo app (DB-save + editor use cases)
 scripts/             postbuild.mjs ("use client" for /react), build-pages.mjs

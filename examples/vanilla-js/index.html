@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Serotask BG Remover: plain JS example</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" type="image/png" href="logo.png"></head>
+<body style="font-family:system-ui;max-width:720px;margin:40px auto;padding:16px">
+  <h1 style="display:flex;align-items:center;gap:10px"><img src="logo.png" width="36" height="36" alt="Serotask"> Serotask BG Remover (plain JS)</h1>
+  <input type="file" id="file" accept="image/*">
+  <p>Status: <b id="status">idle</b></p>
+  <img id="out" alt="" style="max-width:100%;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/20px 20px" hidden>
+
+  <script type="module">
+    // No bundler: the package ships plain ES modules, so the browser can import it directly.
+    import { createBgRemover } from './node_modules/@serotask/ngx-bg-remover/fesm2022/serotask-ngx-bg-remover-core.mjs';
+
+    const remover = createBgRemover({ modelUrl: 'serotask/u2netp.onnx', ortUrl: 'serotask/ort/ort.min.js' });
+    const status = document.getElementById('status'), out = document.getElementById('out');
+
+    document.getElementById('file').onchange = async e => {
+      const file = e.target.files[0]; if (!file) return;
+      try {
+        status.textContent = 'working…';
+        const blob = await remover.remove(file);
+        out.src = URL.createObjectURL(blob); out.hidden = false; status.textContent = 'done';
+      } catch (err) { status.textContent = 'error: ' + err.message; }
+    };
+  </script>
+</body></html>

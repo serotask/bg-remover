@@ -1,0 +1,11 @@
+{
+  "name": "serotask-bg-remover-example-vanilla",
+  "private": true,
+  "scripts": {
+    "assets": "serotask-bg-remover copy-assets serotask",
+    "prestart": "npm run assets",
+    "start": "npx --yes serve . -l 3000"
+  },
+  "dependencies": { "@serotask/ngx-bg-remover": "^0.1.0" },
+  "devDependencies": { "onnxruntime-web": "1.17.3" }
+}

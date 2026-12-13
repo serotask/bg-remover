@@ -4,3 +4,7 @@ out-tsc
 .angular
 projects/demo/public/serotask
 tests/out-*.png
+examples/*/public/serotask
+examples/vanilla-js/serotask
+examples/*/.next
+examples/*/next-env.d.ts
